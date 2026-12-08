@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd9c7">
+<title>Kuis Pintar</title>
+<style>
+:root{--bg:#ffe6d8;--ink:#3b2a4a;--accent:#2f9e8f;--butter:#fff1b8;--card:#fffaf3;
+  --ok:#bfe8d4;--okb:#4fb38f;--no:#ffc9d2;--nob:#e0607a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:ui-rounded,"Nunito","Segoe UI",system-ui,sans-serif}
+body{display:flex;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom))}
+main{width:100%;max-width:440px}
+.screen{display:none}.screen.show{display:block}
+.center{text-align:center}
+h1{font-size:2rem;margin:10px 0 6px}
+p{line-height:1.45}
+.big{font-size:3.4rem;margin-top:30px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:18px;background:var(--accent);
+  color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;margin-top:14px}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.4}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.top{display:flex;gap:8px;margin-bottom:10px;font-weight:800}
+.pill{background:var(--butter);border-radius:999px;padding:6px 14px}
+.top .pill:first-child{flex:1}
+.bar{height:10px;background:rgba(59,42,74,.12);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left}
+.q{background:var(--card);border-radius:22px;padding:20px 18px;font-size:1.2rem;font-weight:800;
+  line-height:1.35;min-height:96px;display:flex;align-items:center}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:3px solid transparent;
+  background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:1.02rem;cursor:pointer}
+.opt:active{transform:scale(.99)}
+.opt.ok{background:var(--ok);border-color:var(--okb)}
+.opt.no{background:var(--no);border-color:var(--nob)}
+.msg{min-height:1.5em;margin:12px 2px 0;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="screen show center" id="s-start">
+    <div class="big">🧠</div>
+    <h1>Kuis Pintar</h1>
+    <p>10 pertanyaan pengetahuan umum. Kamu punya 15 detik untuk tiap soal.</p>
+    <p id="best-start"></p>
+    <button class="btn" id="go">Mulai kuis</button>
+  </section>
+
+  <section class="screen" id="s-play">
+    <div class="top"><div class="pill" id="num">Soal 1/10</div><div class="pill" id="score">Skor 0</div></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="q" id="q"></div>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <button class="btn" id="next" disabled>Lanjut</button>
+  </section>
+
+  <section class="screen center" id="s-end">
+    <div class="big" id="e-emoji">🎉</div>
+    <h1 id="e-title"></h1>
+    <p id="e-text"></p>
+    <button class="btn" id="again">Main lagi</button>
+  </section>
+</main>
+
+<script>
+(function(){
+  var POOL=[
+    ["Planet manakah yang paling dekat dengan Matahari?","Merkurius",["Venus","Mars","Bumi"]],
+    ["Hewan darat apa yang paling cepat larinya?","Cheetah",["Singa","Kuda","Kijang"]],
+    ["Apa rumus kimia air?","H2O",["CO2","O2","NaCl"]],
+    ["Siapa pencipta lagu Indonesia Raya?","W.R. Supratman",["Ismail Marzuki","Ki Hajar Dewantara","Cipto Mangunkusumo"]],
+    ["Provinsi Lampung berada di ujung selatan pulau apa?","Sumatra",["Jawa","Kalimantan","Sulawesi"]],
+    ["Warna apa yang dihasilkan dari campuran merah dan putih?","Merah muda",["Oranye","Ungu","Cokelat"]],
+    ["Apa ibu kota negara Jepang?","Tokyo",["Kyoto","Osaka","Seoul"]],
+    ["Segi enam memiliki berapa sisi?","6",["5","7","8"]],
+    ["Paus termasuk golongan hewan apa?","Mamalia",["Ikan","Reptil","Amfibi"]],
+    ["Gas apa yang kita butuhkan untuk bernapas?","Oksigen",["Nitrogen","Karbon dioksida","Hidrogen"]],
+    ["Candi Buddha terbesar di dunia ada di Magelang. Apa namanya?","Borobudur",["Prambanan","Mendut","Sewu"]],
+    ["Berapa hasil dari 8 × 7?","56",["54","48","64"]],
+    ["Samudra manakah yang paling luas?","Pasifik",["Atlantik","Hindia","Arktik"]],
+    ["Alat musik bambu tradisional dari Jawa Barat adalah...","Angklung",["Sasando","Gamelan","Tifa"]],
+    ["Apa bahasa resmi negara Brasil?","Portugis",["Spanyol","Inggris","Prancis"]],
+    ["Planet manakah yang dijuluki Planet Merah?","Mars",["Jupiter","Saturnus","Venus"]],
+    ["Hari Kartini diperingati setiap tanggal...","21 April",["2 Mei","28 Oktober","10 November"]],
+    ["Proklamasi kemerdekaan Indonesia dibacakan pada tahun...","1945",["1942","1949","1950"]]
+  ];
+  var TOTAL=10, TIME=15;
+  var $=function(id){return document.getElementById(id)};
+  var screens={start:$("s-start"),play:$("s-play"),end:$("s-end")};
+  var qs=[], idx=0, score=0, answered=false, t0=0, raf=null;
+
+  function show(n){ for(var k in screens) screens[k].classList.toggle("show",k===n); window.scrollTo(0,0); }
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t} return a; }
+  function getBest(){ try{var v=localStorage.getItem("kuis-pintar-best");return v===null?null:parseInt(v,10)}catch(e){return null} }
+  function setBest(v){ try{localStorage.setItem("kuis-pintar-best",String(v))}catch(e){} }
+  function showBest(){ var b=getBest(); $("best-start").textContent= b===null ? "" : "Skor terbaikmu: "+b+" dari "+TOTAL; }
+
+  function begin(){
+    qs=shuffle(POOL).slice(0,TOTAL); idx=0; score=0;
+    $("score").textContent="Skor 0"; show("play"); render();
+  }
+
+  function render(){
+    answered=false;
+    var q=qs[idx];
+    $("num").textContent="Soal "+(idx+1)+"/"+TOTAL;
+    $("q").textContent=q[0];
+    $("msg").textContent="";
+    $("next").disabled=true;
+    $("next").textContent= idx===TOTAL-1 ? "Lihat hasil" : "Lanjut";
+    var box=$("opts"); box.innerHTML="";
+    shuffle([q[1]].concat(q[2])).forEach(function(text){
+      var b=document.createElement("button");
+      b.type="button"; b.className="opt"; b.textContent=text;
+      b.addEventListener("click",function(){ answer(b,text) });
+      box.appendChild(b);
+    });
+    startTimer();
+  }
+
+  function startTimer(){
+    cancelAnimationFrame(raf);
+    t0=performance.now();
+    (function tick(now){
+      var left=TIME-(now-t0)/1000;
+      $("bar").style.transform="scaleX("+Math.max(left/TIME,0)+")";
+      if(left<=0){ if(!answered) timeUp(); return; }
+      raf=requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  function lock(){
+    answered=true; cancelAnimationFrame(raf);
+    var right=qs[idx][1];
+    var all=$("opts").children;
+    for(var i=0;i<all.length;i++){
+      all[i].disabled=true;
+      if(all[i].textContent===right) all[i].classList.add("ok");
+    }
+    $("next").disabled=false;
+  }
+
+  function answer(btn,text){
+    if(answered) return;
+    lock();
+    if(text===qs[idx][1]){ score++; $("score").textContent="Skor "+score; $("msg").textContent="Benar! 🎉"; }
+    else { btn.classList.add("no"); $("msg").textContent="Belum tepat. Jawaban yang benar: "+qs[idx][1]; }
+  }
+
+  function timeUp(){
+    lock(); $("msg").textContent="Waktu habis. Jawaban yang benar: "+qs[idx][1];
+  }
+
+  function finish(){
+    var best=getBest(), extra="";
+    if(best===null||score>best){ setBest(score); extra=" Skor terbaik baru!"; }
+    var emoji,title;
+    if(score>=9){emoji="🏆";title="Luar biasa!"}
+    else if(score>=7){emoji="🎉";title="Hebat!"}
+    else if(score>=4){emoji="😊";title="Lumayan bagus"}
+    else {emoji="🌱";title="Ayo coba lagi"}
+    $("e-emoji").textContent=emoji; $("e-title").textContent=title;
+    $("e-text").textContent="Kamu menjawab "+score+" dari "+TOTAL+" soal dengan benar."+extra;
+    show("end");
+  }
+
+  $("next").addEventListener("click",function(){
+    if(idx<TOTAL-1){ idx++; render(); } else finish();
+  });
+  $("go").addEventListener("click",begin);
+  $("again").addEventListener("click",function(){ showBest(); begin(); });
+  showBest();
+})();
+</script>
+</body>
+</html>
